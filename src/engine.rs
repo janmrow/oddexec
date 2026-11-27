@@ -24,12 +24,7 @@ pub fn run(
         }
         let result = (|| {
             let trial = workspace.prepare(spec, env, scenario)?;
-            let input = if scenario == Scenario::StdinEof {
-                &[]
-            } else {
-                workspace.input()
-            };
-            runner::run(spec, &trial, input, show_output, interrupted)
+            runner::run(spec, trial, show_output, interrupted)
         })();
         let cleanup = workspace.clean();
         match (result, cleanup) {

@@ -535,6 +535,51 @@ fn fixture_trials_start_from_identical_data_and_path_variants_only_change_cwd() 
 }
 
 #[test]
+fn unusable_tmpdir_does_not_prevent_staging_or_change_the_reference_environment() {
+    let suite = Suite::new();
+    let stale = suite.root.join("missing-temp-parent");
+    fs::write(suite.root.join("payload"), b"fresh input").unwrap();
+    let output = suite
+        .command()
+        .env("TMPDIR", &stale)
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--show-output",
+            "--only",
+            "clean-tmp",
+            "--stdin",
+            "payload",
+            "--",
+            "/bin/sh",
+            "-c",
+            "printf '%s|' \"$TMPDIR\"; cat",
+        ])
+        .output()
+        .unwrap();
+    let result = report(&output, 0);
+    let baseline = format!("{}|fresh input", stale.display());
+    assert_eq!(
+        result["baseline"]["observation"]["stdout"]["preview"],
+        baseline
+    );
+    assert_eq!(
+        trial(&result, "repeat-baseline")["observation"]["stdout"]["preview"],
+        baseline
+    );
+    let variant = trial(&result, "clean-tmp");
+    assert_eq!(variant["status"], "diff");
+    assert!(
+        variant["observation"]["stdout"]["preview"]
+            .as_str()
+            .unwrap()
+            .ends_with("/trial/tmp|fresh input")
+    );
+    assert!(!stale.exists());
+}
+
+#[test]
 fn stdin_eof_uses_fresh_input_on_reference_and_closes_only_the_variant() {
     let suite = Suite::new();
     fs::write(suite.root.join("payload"), b"stdin payload\n").unwrap();

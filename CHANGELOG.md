@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fall back to `/tmp` for tool-owned workspace files when the caller's temporary directory is unusable.
+
 ## 0.1.0
 
 - Add a Linux CLI with `check`, `list`, `explain`, and `replay`.

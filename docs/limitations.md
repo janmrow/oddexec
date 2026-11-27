@@ -10,6 +10,8 @@ The fixture accepts regular files and directories. Entries such as symbolic link
 
 ## Process lifecycle
 
+oddexec prefers the system temporary directory selected by `TMPDIR` and falls back to `/tmp` when it cannot create a workspace there. Stdin copies use that workspace. The target still inherits the original `TMPDIR` except in a scenario that changes it.
+
 `--timeout-ms` limits each target run, defaults to 10 seconds, and accepts 1 to 86,400,000 ms. Fixture copying, target launch, OS process teardown, and artifact observations are outside a hard wall-clock bound. The Linux runner kills the process group when the leader exits or the timeout fires and reaps the leader. Interruptions request the same cleanup. Descendants that move to another process group or session can survive. If a pipe stays open after group cleanup, the runner reports a capture error after a short drain period. Forced termination of oddexec itself and uninterruptible kernel I/O can prevent cleanup.
 
 The cap on retained output bytes applies to each stream and each run. oddexec fingerprints all captured bytes, so a change beyond the preview remains observable. High stream throughput can still consume CPU until the timeout. The process can also write large amounts of data to disk. oddexec does not impose target memory, file size, or disk quotas.

@@ -12,15 +12,14 @@ use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, wa
 
 use crate::error::{Error, IoContext, Result};
 use crate::model::{Experiment, Fingerprint, Observation, Stream, Termination};
-use crate::workspace::{Trial, observe_artifacts, stdin_file};
+use crate::workspace::{Trial, observe_artifacts};
 
 const CHECK_INTERVAL: Duration = Duration::from_millis(10);
 const DRAIN_TIMEOUT: Duration = Duration::from_millis(250);
 
 pub fn run(
     spec: &Experiment,
-    trial: &Trial,
-    input: &[u8],
+    trial: Trial,
     show_output: bool,
     interrupted: &AtomicBool,
 ) -> Result<Observation> {
@@ -28,11 +27,6 @@ pub fn run(
         return Err(Error::Interrupted);
     }
 
-    let stdin = if input.is_empty() {
-        Stdio::null()
-    } else {
-        stdin_file(input)?.into()
-    };
     let start = Instant::now();
     let child = Command::new(&spec.program)
         .args(&spec.args)
@@ -40,7 +34,7 @@ pub fn run(
         .env_clear()
         .envs(&trial.env)
         .process_group(0)
-        .stdin(stdin)
+        .stdin(trial.stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

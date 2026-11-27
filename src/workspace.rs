@@ -3,6 +3,7 @@ use std::fs::{self, File, Permissions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
+use std::process::Stdio;
 
 use rustix::fs::{self as unix_fs, Access, Mode, OFlags};
 use rustix::io::Errno;
@@ -38,15 +39,13 @@ pub struct InputIdentities {
 pub struct Trial {
     pub cwd: PathBuf,
     pub env: Environment,
+    pub stdin: Stdio,
     pub artifacts: Option<File>,
 }
 
 impl Workspace {
     pub fn new(spec: &Experiment) -> Result<Self> {
-        let root = tempfile::Builder::new()
-            .prefix("oddexec-")
-            .tempdir()
-            .context("create temporary workspace")?;
+        let root = temporary_root()?;
         let root_path = fs::canonicalize(root.path()).at("resolve workspace", root.path())?;
         let mut identities = InputIdentities::default();
         let snapshot = spec.fixture.as_ref().map(|source| {
@@ -125,9 +124,15 @@ impl Workspace {
             )
         };
         scenario.apply(&mut env, &trial_root)?;
+        let stdin = if self.input.is_empty() || scenario == Scenario::StdinEof {
+            Stdio::null()
+        } else {
+            stdin_file(&trial_root, &self.input)?.into()
+        };
         Ok(Trial {
             cwd,
             env,
+            stdin,
             artifacts,
         })
     }
@@ -139,6 +144,22 @@ impl Workspace {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(error).at("remove trial directory", &trial_root),
         }
+    }
+}
+
+fn temporary_root() -> Result<TempDir> {
+    let preferred = std::env::temp_dir();
+    let fallback = Path::new("/tmp");
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("oddexec-");
+    match builder.tempdir_in(&preferred) {
+        Ok(root) => Ok(root),
+        Err(error) if preferred == fallback => {
+            Err(error).at("create temporary workspace in", fallback)
+        }
+        Err(error) => builder.tempdir_in(fallback).context(format!(
+            "create temporary workspace in {fallback:?} after {preferred:?} failed ({error})"
+        )),
     }
 }
 
@@ -319,10 +340,10 @@ fn fingerprint_artifact(root: &File, path: &Path) -> Result<Option<Fingerprint>>
     }))
 }
 
-pub fn stdin_file(input: &[u8]) -> Result<File> {
+fn stdin_file(directory: &Path, input: &[u8]) -> Result<File> {
     use std::io::Seek;
 
-    let mut file = tempfile::tempfile().context("create temporary stdin")?;
+    let mut file = tempfile::tempfile_in(directory).at("create temporary stdin in", directory)?;
     file.write_all(input).context("write temporary stdin")?;
     file.rewind().context("rewind temporary stdin")?;
     Ok(file)
