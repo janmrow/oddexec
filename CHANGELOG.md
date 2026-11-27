@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fall back to `/tmp` for tool-owned workspace files when the caller's temporary directory is unusable.
+- Report saved recipe paths with their original bytes when the paths contain non-UTF-8 filenames.
 
 ## 0.1.0
 

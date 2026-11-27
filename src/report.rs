@@ -1,4 +1,6 @@
+use std::ffi::OsStr;
 use std::io::{self, Write};
+use std::os::unix::ffi::OsStrExt;
 
 use clap::ValueEnum;
 
@@ -59,7 +61,12 @@ fn text(out: &mut impl Write, report: &Report) -> io::Result<()> {
         };
         writeln!(out, "{message}")?;
     }
-    for path in &report.cases {
+    let text_paths = report.cases.iter().map(OsStr::new);
+    let native_paths = report
+        .cases_unix_bytes
+        .iter()
+        .map(|path| OsStr::from_bytes(path));
+    for path in text_paths.chain(native_paths) {
         writeln!(
             out,
             "Saved replay recipe {path:?}. Run oddexec replay RECIPE with this path."

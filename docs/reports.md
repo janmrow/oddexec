@@ -13,7 +13,8 @@
 | `baseline` | Reference trial record |
 | `scenarios` | Trial records in execution order, starting with `repeat-baseline` when reference execution was reached |
 | `replay` | Optional replay outcome |
-| `cases` | Optional list of successfully written recipe paths |
+| `cases` | Optional list of successfully written UTF-8 recipe paths |
+| `cases_unix_bytes` | Optional list of successfully written non-UTF-8 recipe paths, each as an array of Linux path bytes from 0 through 255 |
 | `errors` | Optional errors outside individual trials, such as a recipe write failure |
 
 Comparison modes are `observe`, `same`, and `ignore`. An ignored stream still has observations and can be previewed. It is excluded from both baseline stability and scenario comparisons.
@@ -41,6 +42,8 @@ Trial and report statuses are `pass`, `fail`, `diff`, `unstable`, `skip`, and `e
 | `tool_error` | Launch, preparation, capture, configuration, or observation failed. |
 
 Readers should accept additional fields and avoid parsing human diagnostics.
+
+Read both case path fields when automating replay for arbitrary Linux paths. Pass the raw bytes from `cases_unix_bytes` directly as a path argument. Relative paths in either field are relative to the directory that ran `check`.
 
 ## Replay version 1
 

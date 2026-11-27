@@ -812,6 +812,49 @@ fn saves_private_recipes_replays_confirmed_path_bug_and_checks_fixture_identity(
 }
 
 #[test]
+fn reported_case_paths_preserve_non_utf8_bytes_for_replay() {
+    let suite = Suite::new();
+    let check = |format, directory| {
+        suite
+            .command()
+            .args([
+                "check",
+                "--format",
+                format,
+                "--only",
+                "missing-home",
+                "--save-cases",
+            ])
+            .arg(OsString::from_vec(directory))
+            .args(["--", "/bin/sh", "-c", "test -n \"${HOME:-}\""])
+            .output()
+            .unwrap()
+    };
+
+    let output = check("json", b"cases-\xff".to_vec());
+    let record = report(&output, 1);
+    assert!(record["cases"].is_null());
+    let paths: Vec<Vec<u8>> = serde_json::from_value(record["cases_unix_bytes"].clone()).unwrap();
+    assert_eq!(paths, [b"cases-\xff/missing-home.json"]);
+    let path = OsString::from_vec(paths.into_iter().next().unwrap());
+    let replayed = suite
+        .command()
+        .args(["replay", "--format", "json"])
+        .arg(path)
+        .output()
+        .unwrap();
+    assert_eq!(report(&replayed, 1)["replay"], "reproduced");
+
+    let output = check("text", b"text-cases-\xff".to_vec());
+    code(&output, 1);
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .contains(r"text-cases-\xFF/missing-home.json")
+    );
+}
+
+#[test]
 fn replay_distinguishes_fixed_bug_from_different_violation_and_preserves_native_bytes() {
     let suite = Suite::new();
     fs::write(suite.root.join("mode"), "exit 7").unwrap();

@@ -221,7 +221,12 @@ pub fn save_cases(
         };
         let path = directory.join(format!("{}.json", scenario.id()));
         match write(&path, &recipe) {
-            Ok(()) => report.cases.push(path.to_string_lossy().into_owned()),
+            Ok(()) => match path.to_str() {
+                Some(path) => report.cases.push(path.into()),
+                None => report
+                    .cases_unix_bytes
+                    .push(path.as_os_str().as_bytes().to_vec()),
+            },
             Err(error) => report.errors.push(error.to_string()),
         }
     }

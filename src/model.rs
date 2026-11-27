@@ -243,6 +243,8 @@ pub struct Report {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cases_unix_bytes: Vec<Vec<u8>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub errors: Vec<String>,
 }
 
@@ -257,6 +259,7 @@ impl Report {
             scenarios: Vec::new(),
             replay: None,
             cases: Vec::new(),
+            cases_unix_bytes: Vec::new(),
             errors: Vec::new(),
         }
     }
