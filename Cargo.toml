@@ -7,7 +7,7 @@ description = "Test how a command behaves under changed execution conditions"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/janmrow/oddexec"
 readme = "README.md"
-include = ["/src/**", "/tests/**", "/examples/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/CHANGELOG.md", "/LICENSE-*"]
+include = ["/src/**", "/tests/**", "/examples/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/CHANGELOG.md", "/LICENSE-*", "/SECURITY.md", "/CONTRIBUTING.md", "/scripts/**"]
 
 [dependencies]
 blake3 = "1.8"

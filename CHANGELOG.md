@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0
+
+- Add a Linux CLI with `check`, `list`, `explain`, and `replay`.
+- Run isolated fixture copies, two reference trials, and independent confirmation of violations.
+- Provide eleven built-in scenarios for paths, environment, stdin, and repeatability.
+- Compare process termination, stream fingerprints, and nominated file contents.
+- Emit human-readable and version 1 JSON reports. Save private case files on request.
+- Provide controlled examples, integration tests, and Linux x86-64 binary packaging.
