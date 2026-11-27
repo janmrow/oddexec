@@ -4,6 +4,7 @@
 
 - Fall back to `/tmp` for tool-owned workspace files when the caller's temporary directory is unusable.
 - Report saved recipe paths with their original bytes when the paths contain non-UTF-8 filenames.
+- Include only applicable scenarios in the default plan. Explicit selections report unmet prerequisites.
 
 ## 0.1.0
 

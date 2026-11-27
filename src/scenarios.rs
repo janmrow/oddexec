@@ -156,14 +156,6 @@ impl Scenario {
         }
     }
 
-    pub fn requires_opt_in(self, spec: &Experiment) -> bool {
-        match self {
-            Self::PathSpaces | Self::PathUnicode => spec.fixture.is_none(),
-            Self::StdinEof => spec.stdin.is_none(),
-            _ => false,
-        }
-    }
-
     pub fn unavailable(
         self,
         spec: &Experiment,

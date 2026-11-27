@@ -2,7 +2,7 @@
 
 `oddexec list` prints the current catalog. `oddexec explain ID` prints the exact change and prerequisites.
 
-The baseline and `repeat-baseline` always run before environmental changes, including with `--only`. A baseline launch or preparation error can prevent the repeat. With no selection, oddexec includes the scenarios below except path variants without a fixture and `stdin-eof` without a stdin file. Explicit selection of a scenario with a missing prerequisite yields `SKIP`. Selecting `repeat-baseline` alone runs only the reference pair.
+The baseline and `repeat-baseline` always run before environmental changes, including with `--only`. A baseline launch or preparation error can prevent the repeat. The default plan includes scenarios whose prerequisites are met and whose condition changes. For example, it omits `stdin-eof` when no bytes are staged and `no-color` when `NO_COLOR` is already enabled. An explicit `--only` selection or replay reports `SKIP` when the scenario cannot exercise its condition. Selecting `repeat-baseline` alone runs only the reference pair.
 
 | ID | Changed condition | Prerequisite |
 | --- | --- | --- |

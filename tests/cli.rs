@@ -492,6 +492,52 @@ fn default_plan_runs_applicable_experiments_and_explicit_selection_explains_skip
 }
 
 #[test]
+fn default_plan_omits_existing_conditions_but_explicit_requests_still_skip() {
+    let suite = Suite::new();
+    fs::write(suite.root.join("empty-input"), []).unwrap();
+    let check = |options: &[&str]| {
+        suite
+            .command()
+            .env_remove("HOME")
+            .env("LC_ALL", "C")
+            .env("NO_COLOR", "1")
+            .env("TZ", "UTC+12")
+            .args(["check", "--format", "json", "--stdin", "empty-input"])
+            .args(options)
+            .args(["--", "/usr/bin/true"])
+            .output()
+            .unwrap()
+    };
+
+    let default = report(&check(&[]), 0);
+    let ids: Vec<_> = default["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        ["repeat-baseline", "empty-home", "clean-tmp", "minimal-env"]
+    );
+
+    let selected = report(
+        &check(&[
+            "--only",
+            "missing-home,locale-c,no-color,timezone,stdin-eof",
+        ]),
+        3,
+    );
+    for id in ["missing-home", "locale-c", "no-color", "timezone"] {
+        assert_eq!(trial(&selected, id)["reason"], "condition_already_present");
+    }
+    assert_eq!(
+        trial(&selected, "stdin-eof")["reason"],
+        "prerequisite_missing"
+    );
+}
+
+#[test]
 fn fixture_trials_start_from_identical_data_and_path_variants_only_change_cwd() {
     let suite = Suite::new();
     let fixture = suite.fixture();

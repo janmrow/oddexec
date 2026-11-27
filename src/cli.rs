@@ -160,9 +160,16 @@ fn run_check(check: &Check) -> Report {
             output_limit: check.output_limit,
         };
         validate(&mut spec)?;
-        let scenarios = plan(&check.only, &spec)?;
+        let mut scenarios = plan(&check.only)?;
         let interrupted = register_interrupt()?;
         let workspace = Workspace::new(&spec)?;
+        if check.only.is_empty() {
+            scenarios.retain(|scenario| {
+                scenario
+                    .unavailable(&spec, &env, workspace.input())
+                    .is_none()
+            });
+        }
         let mut report = engine::run(
             &spec,
             &env,
@@ -304,13 +311,11 @@ fn validate(spec: &mut Experiment) -> Result<()> {
     Ok(())
 }
 
-fn plan(selected: &[String], spec: &Experiment) -> Result<Vec<Scenario>> {
+fn plan(selected: &[String]) -> Result<Vec<Scenario>> {
     if selected.is_empty() {
         return Ok(Scenario::ALL
             .into_iter()
-            .filter(|scenario| {
-                *scenario != Scenario::RepeatBaseline && !scenario.requires_opt_in(spec)
-            })
+            .filter(|scenario| *scenario != Scenario::RepeatBaseline)
             .collect());
     }
     let mut scenarios = Vec::new();

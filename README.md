@@ -61,6 +61,8 @@ Both commands return 1 for the confirmed violation. See [more runnable examples]
 
 The default contract requires exit code zero. Standard output and error are compared for informational differences. Use `--ignore stdout,stderr` for streams that legitimately vary between reference trials and `--show-output` to include escaped, bounded previews. Use `oddexec list` and `oddexec explain ID` to discover scenarios and prerequisites.
 
+The default plan runs applicable scenarios. An explicitly selected scenario that cannot change the condition yields `SKIP` and an incomplete result.
+
 | Exit code | CI meaning |
 | --- | --- |
 | `0` | All required observations passed. Informational differences may be present. |
