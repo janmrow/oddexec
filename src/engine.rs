@@ -268,3 +268,82 @@ fn observable_names(items: &[Observable]) -> String {
         .collect::<Vec<_>>()
         .join(", ")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn observation(termination: Termination, stdout: &str, stderr: &str) -> Observation {
+        use crate::model::{Fingerprint, Stream};
+
+        let stream = |value: &str| Stream {
+            fingerprint: Fingerprint {
+                bytes: value.len() as u64,
+                blake3: blake3::hash(value.as_bytes()).to_hex().to_string(),
+            },
+            truncated: false,
+            preview: None,
+        };
+        Observation {
+            termination,
+            duration_ms: 0,
+            stdout: stream(stdout),
+            stderr: stream(stderr),
+            artifacts: vec![],
+        }
+    }
+
+    #[test]
+    fn confirms_same_required_violation_even_when_advisory_output_varies() {
+        use std::cell::RefCell;
+
+        let exit = Termination::Exit { code: 0 };
+        let contract = Contract {
+            stdout: Comparison::Same,
+            ..Contract::default()
+        };
+        let base = observation(exit, "reference", "info");
+        let observations = RefCell::new(
+            [
+                observation(exit, "first", "log a"),
+                observation(exit, "confirmed", "log b"),
+            ]
+            .into_iter(),
+        );
+        let trial = compare_scenario(Scenario::EmptyHome, &contract, &base, &|_| {
+            Ok(observations.borrow_mut().next().unwrap())
+        });
+        assert_eq!(trial.status, Status::Fail);
+        assert_eq!(trial.changed, [Observable::Stdout, Observable::Stderr]);
+        assert_eq!(trial.violation.unwrap().changed, [Observable::Stdout]);
+    }
+
+    #[test]
+    fn rejects_confirmation_when_termination_differs() {
+        use std::cell::RefCell;
+
+        let contract = Contract::default();
+        let base = observation(Termination::Exit { code: 0 }, "", "");
+        let observations = RefCell::new(
+            [
+                observation(Termination::Exit { code: 1 }, "", ""),
+                observation(Termination::Signal { signal: 15 }, "", ""),
+            ]
+            .into_iter(),
+        );
+        let trial = compare_scenario(Scenario::MissingHome, &contract, &base, &|_| {
+            Ok(observations.borrow_mut().next().unwrap())
+        });
+        assert_eq!(trial.status, Status::Unstable);
+        assert!(!trial.confirmed);
+    }
+
+    #[test]
+    fn duration_alone_does_not_affect_stability() {
+        let exit = Termination::Exit { code: 0 };
+        let base = observation(exit, "output", "");
+        let mut next = observation(exit, "output", "");
+        next.duration_ms = 123_456;
+        assert!(differences(&Contract::default(), &base, &next).is_empty());
+    }
+}
